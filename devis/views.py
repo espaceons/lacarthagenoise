@@ -1,5 +1,7 @@
 # devis/views.py
 # from weasyprint import HTML
+from django.http import HttpResponse, HttpResponseForbidden
+from django.contrib.auth.decorators import login_required
 from xhtml2pdf import pisa
 from django.template.loader import render_to_string
 from django.http import HttpResponse
@@ -425,15 +427,24 @@ from xhtml2pdf import pisa
 from .models import Devis
 
 
-@staff_member_required(login_url='utilisateur:login')
+
+
+
+
+@login_required(login_url='utilisateur:login')
 def devis_pdf(request, devis_id):
-    """Génère et retourne le document PDF d'un devis donné avec xhtml2pdf."""
+    """Génère et retourne le document PDF d'un devis pour son propriétaire ou le staff."""
     devis = get_object_or_404(
         Devis.objects.select_related('utilisateur__profil').prefetch_related(
             'lignedevis_set__produit__categorie'
         ),
         pk=devis_id,
     )
+
+    if not request.user.is_staff and devis.utilisateur != request.user:
+        return HttpResponseForbidden(
+            "Vous n'êtes pas autorisé à consulter ce devis en PDF."
+        )
 
     lignes_avec_total = []
     total_general = Decimal('0.00')
