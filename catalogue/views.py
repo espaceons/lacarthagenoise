@@ -117,7 +117,32 @@ class ProduitDetailView(DetailView):
     pk_url_kwarg = 'pk'
 
     def get_queryset(self):
-        return super().get_queryset().select_related('categorie').prefetch_related('images')
+        return (
+            super()
+            .get_queryset()
+            .select_related('categorie')
+            .prefetch_related('images')
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        produit = self.object
+
+        if produit.categorie_id:
+            context['produits_similaires'] = (
+                Produit.objects.filter(
+                    categorie_id=produit.categorie_id,
+                    disponible=True,
+                )
+                .exclude(pk=produit.pk)
+                .select_related('categorie')
+                .prefetch_related('images')
+                .order_by('-date_creation')[:4]
+            )
+        else:
+            context['produits_similaires'] = Produit.objects.none()
+
+        return context
 
 
 # ==========================================

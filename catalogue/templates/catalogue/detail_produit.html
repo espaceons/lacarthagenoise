@@ -5,95 +5,6 @@
 {% endblock %}
 
 {% block content %}
-<style>
-  .poterie-gallery-main {
-    background-color: var(--poterie-sable);
-    border: 1px solid var(--poterie-bordure);
-    border-radius: 0.75rem;
-    overflow: hidden;
-    min-height: 320px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .poterie-gallery-img {
-    width: 100%;
-    max-height: 460px;
-    object-fit: cover;
-    transition: opacity 0.2s ease, transform 0.25s ease;
-  }
-
-  .poterie-gallery-img.is-swapping {
-    opacity: 0.35;
-    transform: scale(0.985);
-  }
-
-  .poterie-thumbs-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-    margin-top: 0.85rem;
-  }
-
-  .poterie-thumb-btn {
-    position: relative;
-    width: 74px;
-    height: 74px;
-    padding: 2px;
-    border-radius: 0.55rem;
-    border: 2px solid var(--poterie-bordure);
-    background-color: var(--poterie-blanc);
-    cursor: pointer;
-    overflow: hidden;
-    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-  }
-
-  .poterie-thumb-btn img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: 0.4rem;
-  }
-
-  .poterie-thumb-btn:hover {
-    transform: translateY(-2px);
-    border-color: var(--poterie-bleu);
-  }
-
-  .poterie-thumb-btn.active {
-    border-color: var(--poterie-terracotta);
-    box-shadow: 0 4px 12px rgba(184, 93, 59, 0.25);
-  }
-
-  .poterie-thumb-badge {
-    position: absolute;
-    bottom: 4px;
-    left: 4px;
-    font-size: 0.58rem;
-    font-weight: 700;
-    padding: 0.08rem 0.32rem;
-    border-radius: 0.25rem;
-    background-color: var(--poterie-terracotta);
-    color: var(--poterie-blanc);
-  }
-
-  @media (max-width: 575.98px) {
-    .poterie-gallery-main {
-      min-height: 240px;
-    }
-
-    .poterie-gallery-img {
-      max-height: 320px;
-    }
-
-    .poterie-thumb-btn {
-      width: 60px;
-      height: 60px;
-    }
-  }
-</style>
-
   <div class="row">
     <div class="col-lg-12">
       <a href="{% url 'catalogue:liste_produits' %}" class="btn btn-sm btn-outline-bleu mb-4">
@@ -152,27 +63,16 @@
                 {% endif %}
               {% endfor %}
 
-              {% if produit.image %}
-                {% with main_url=produit.image.url %}
-                  {% with already_in_gallery=False %}
-                    {% for img_item in galerie %}
-                      {% if img_item.image.url == main_url %}
-                        {% with already_in_gallery=True %}{% endwith %}
-                      {% endif %}
-                    {% endfor %}
-                    {% if galerie.0.image.url != main_url %}
-                      <button
-                        type="button"
-                        class="poterie-thumb-btn"
-                        data-photo-url="{{ main_url }}"
-                        title="Photo du produit"
-                        aria-label="Afficher la photo du produit"
-                      >
-                        <img src="{{ main_url }}" alt="{{ produit.nom }} - photo" />
-                      </button>
-                    {% endif %}
-                  {% endwith %}
-                {% endwith %}
+              {% if produit.image and galerie.0.image.url != produit.image.url %}
+                <button
+                  type="button"
+                  class="poterie-thumb-btn"
+                  data-photo-url="{{ produit.image.url }}"
+                  title="Photo du produit"
+                  aria-label="Afficher la photo du produit"
+                >
+                  <img src="{{ produit.image.url }}" alt="{{ produit.nom }} - photo" />
+                </button>
               {% endif %}
             </div>
           {% endif %}
@@ -281,10 +181,87 @@
     </div>
   </div>
 
-  <div class="row mt-4">
-    <div class="col-12">
-      <h3 class="mb-3 fw-bold titre-poterie">Produits Similaires</h3>
+  <!-- Section Produits Similaires -->
+  <div class="row mt-4 pt-3" style="border-top: 1px solid var(--poterie-bordure);">
+    <div class="col-12 d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h3 class="h4 mb-0 fw-bold titre-poterie">
+        <i class="fas fa-shapes me-2" style="color: var(--poterie-argile);"></i>Produits Similaires
+      </h3>
+      {% if produit.categorie %}
+        <a href="{% url 'catalogue:liste_produits' %}?categorie={{ produit.categorie.pk }}" class="btn btn-sm btn-outline-bleu">
+          Voir toute la catégorie
+        </a>
+      {% endif %}
     </div>
+
+    {% if produits_similaires %}
+      <div class="col-12">
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 g-md-4">
+          {% for sim in produits_similaires %}
+            <div class="col">
+              <div class="card h-100 shadow-sm product-card">
+                <a href="{% url 'catalogue:detail_produit' pk=sim.pk %}" class="text-decoration-none">
+                  <div class="product-media ratio ratio-4x3">
+                    {% with sim_imgs=sim.images.all %}
+                      {% if sim_imgs %}
+                        <img src="{{ sim_imgs.0.image.url }}" alt="{{ sim.nom }}" loading="lazy" />
+                      {% elif sim.image %}
+                        <img src="{{ sim.image.url }}" alt="{{ sim.nom }}" loading="lazy" />
+                      {% else %}
+                        <div class="product-placeholder d-flex flex-column align-items-center justify-content-center p-3">
+                          <i class="fas fa-image fa-2x mb-1" style="color: var(--poterie-argile);"></i>
+                          <span class="small">Sans aperçu</span>
+                        </div>
+                      {% endif %}
+                    {% endwith %}
+                  </div>
+                </a>
+
+                <div class="card-body d-flex flex-column p-3">
+                  {% if sim.categorie %}
+                    <div class="mb-2">
+                      <span class="badge badge-email-bleu">{{ sim.categorie.nom }}</span>
+                    </div>
+                  {% endif %}
+
+                  <h4 class="h6 fw-bold mb-1">
+                    <a href="{% url 'catalogue:detail_produit' pk=sim.pk %}" class="text-decoration-none titre-poterie">
+                      {{ sim.nom }}
+                    </a>
+                  </h4>
+
+                  {% if sim.reference %}
+                    <p class="small text-poterie-muted mb-2">
+                      Réf : <code class="code-slug">{{ sim.reference }}</code>
+                    </p>
+                  {% endif %}
+
+                  <div class="mt-auto pt-2 d-flex justify-content-between align-items-center">
+                    {% if sim.prix %}
+                      <span class="fw-bold" style="color: var(--poterie-terracotta);">
+                        {{ sim.prix }} DT
+                      </span>
+                    {% else %}
+                      <span class="small text-poterie-muted">Sur devis</span>
+                    {% endif %}
+
+                    <a href="{% url 'catalogue:detail_produit' pk=sim.pk %}" class="btn btn-sm btn-poterie">
+                      Détails
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% else %}
+      <div class="col-12">
+        <div class="card card-poterie p-3 text-center text-poterie-muted">
+          <p class="mb-0 small">Aucun autre produit disponible dans cette catégorie pour le moment.</p>
+        </div>
+      </div>
+    {% endif %}
   </div>
 
   <script>
