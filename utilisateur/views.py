@@ -1,4 +1,7 @@
 # utilisateurs/views.py
+from django.contrib.auth import get_user_model
+from pages.models import MessageContact
+from django.shortcuts import render
 from .forms import AdminProfilForm
 from django.contrib.auth.models import User
 from django.shortcuts import render, redirect, get_object_or_404
@@ -90,3 +93,43 @@ def modifier_utilisateur_admin(request, user_id):
         'user_cible': user_cible,
     }
     return render(request, 'utilisateur/form_utilisateur_admin.html', context)
+
+
+# Optionnel : décommentez si votre modèle Devis existe et a un champ 'statut'
+# from devis.models import Devis
+User = get_user_model()
+
+
+@staff_member_required(login_url='utilisateur:login')
+def admin_dashboard(request):
+    """Tableau de bord administrateur animé de La Carthagenoise."""
+    total_utilisateurs = User.objects.count()
+    clients_pros = User.objects.filter(
+        profil__type_client__in=['revendeur', 'artisan']
+    ).count()
+
+    # Si vous avez un modèle Devis, remplacez ces deux lignes par vos vraies requêtes :
+    devis_en_attente = Devis.objects.filter(statut='en_attente').count()
+    commandes_actives = Devis.objects.exclude(
+        statut__in=['annule', 'termine', 'refuse']).count()
+    devis_en_attente = 0
+    commandes_actives = total_utilisateurs
+
+    stats_dashboard = {
+        'messages_non_lus': MessageContact.objects.filter(lu=False).count(),
+        'total_messages': MessageContact.objects.count(),
+        'devis_en_attente': devis_en_attente,
+        'commandes_actives': commandes_actives,
+        'total_utilisateurs': total_utilisateurs,
+        'clients_pros': clients_pros,
+    }
+
+    derniers_messages = MessageContact.objects.order_by('-date_envoi')[:10]
+    derniers_utilisateurs = User.objects.select_related(
+        'profil').order_by('-date_joined')[:5]
+
+    return render(request, 'utilisateur/admin_dashboard.html', {
+        'stats_dashboard': stats_dashboard,
+        'derniers_messages': derniers_messages,
+        'derniers_utilisateurs': derniers_utilisateurs,
+    })

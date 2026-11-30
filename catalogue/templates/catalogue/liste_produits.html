@@ -8,6 +8,255 @@
   {% endif %}
 {% endblock %}
 
+{% block extra_css %}
+<style>
+/* =========================================================
+   VITRINE INTERACTIVE ANIMÉE - STYLE POTERIE
+   ========================================================= */
+.vitrine-stage {
+  position: relative;
+  background: linear-gradient(135deg, #fbf7f1 0%, var(--poterie-sable) 100%);
+  border: 1px solid var(--poterie-bordure);
+  border-radius: 1.25rem;
+  padding: 2rem 2.25rem;
+  overflow: hidden;
+  min-height: 430px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.vitrine-watermark {
+  position: absolute;
+  right: 14%;
+  bottom: -24px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(7rem, 15vw, 13rem);
+  font-weight: 700;
+  line-height: 0.85;
+  color: rgba(196, 92, 50, 0.08);
+  pointer-events: none;
+  user-select: none;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+  z-index: 0;
+}
+
+.vitrine-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr 0.9fr;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.vitrine-index-num {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 2.6rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--poterie-terracotta);
+}
+
+.vitrine-index-total {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--poterie-muted);
+}
+
+.vitrine-title {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(1.7rem, 2.8vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1.12;
+  color: var(--poterie-texte);
+  margin-bottom: 0.65rem;
+}
+
+.vitrine-desc {
+  font-size: 0.9rem;
+  color: var(--poterie-muted);
+  line-height: 1.55;
+  margin-bottom: 1.15rem;
+}
+
+.vitrine-price {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--poterie-bleu);
+}
+
+.vitrine-visual-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 270px;
+}
+
+.vitrine-halo {
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(196, 92, 50, 0.16) 0%, rgba(255, 255, 255, 0.35) 62%, transparent 75%);
+  transition: transform 0.5s ease;
+}
+
+.vitrine-img-frame {
+  position: relative;
+  width: 235px;
+  height: 235px;
+  border-radius: 1.15rem;
+  overflow: hidden;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 20px 30px rgba(42, 33, 27, 0.18);
+  background-color: #ffffff;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+  will-change: transform, opacity;
+}
+
+.vitrine-img-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vitrine-img-out {
+  opacity: 0;
+  transform: scale(0.85) rotate(-14deg) translateY(16px);
+}
+
+.vitrine-img-in {
+  animation: vitrineSpinEnter 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes vitrineSpinEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.84) rotate(16deg) translateY(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg) translateY(0);
+  }
+}
+
+.vitrine-text-out {
+  opacity: 0;
+  transform: translateY(-10px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.vitrine-text-in {
+  animation: vitrineTextEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes vitrineTextEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.vitrine-right-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+.vitrine-circle-badge {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 2px solid var(--poterie-bleu);
+  background-color: rgba(255, 255, 255, 0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transition: transform 0.35s ease;
+}
+
+.vitrine-circle-badge.pop {
+  transform: scale(1.12);
+}
+
+.vitrine-pick-list {
+  width: 100%;
+  max-height: 195px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding-right: 4px;
+}
+
+.vitrine-pick-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.55rem;
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid transparent;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--poterie-muted);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s ease;
+}
+
+.vitrine-pick-item:hover {
+  color: var(--poterie-texte);
+  background: #ffffff;
+  border-color: var(--poterie-bordure);
+}
+
+.vitrine-pick-item.active {
+  background: var(--poterie-terracotta);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 4px 10px rgba(196, 92, 50, 0.25);
+}
+
+.vitrine-footer-bar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--poterie-bordure);
+  font-size: 0.75rem;
+  color: var(--poterie-muted);
+}
+
+@media (max-width: 992px) {
+  .vitrine-grid {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+  .vitrine-right-col {
+    align-items: center;
+  }
+  .vitrine-pick-list {
+    max-width: 340px;
+  }
+}
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="my-4">
   <!-- En-tête de la vitrine et boutons d'administration -->
@@ -29,8 +278,12 @@
       </p>
     </div>
 
-    {% if user.is_staff %}
-      <div class="d-flex flex-wrap gap-2">
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" id="toggleVitrineGridBtn" class="btn btn-outline-bleu btn-sm fw-semibold">
+        <i class="fas fa-th-large me-1"></i> Voir toute la grille
+      </button>
+
+      {% if user.is_staff %}
         <a href="{% url 'catalogue:liste_catalogues_admin' %}" class="btn btn-olive btn-sm">
           <i class="fas fa-book-open me-1"></i> Gérer les catalogues
         </a>
@@ -40,87 +293,154 @@
         <a href="{% url 'catalogue:admin_produits' %}" class="btn btn-poterie btn-sm fw-semibold">
           <i class="fas fa-boxes me-1"></i> Gérer les produits
         </a>
-      </div>
-    {% endif %}
+      {% endif %}
+    </div>
   </div>
 
   <!-- Grille principale : contenu à gauche (col-lg-9) + filtres à droite (col-lg-3) -->
   <div class="row g-4">
-    <!-- COLONNE PRINCIPALE : Catalogues & Produits -->
+    <!-- COLONNE PRINCIPALE : Vitrine Animée + Catalogues & Produits -->
     <div class="col-lg-9">
-      {% if not catalogue_selectionne and not request.resolver_match.kwargs.slug and catalogues %}
-        <!-- Vue par défaut : chaque catalogue actif avec ses produits -->
-        {% for cat_b in catalogues %}
-          <section class="mb-5">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-3" style="border-bottom: 2px solid var(--poterie-bordure);">
-              <div>
-                <h2 class="h4 fw-bold mb-0 titre-poterie">{{ cat_b.nom }}</h2>
-                {% if cat_b.description %}
-                  <p class="text-poterie-muted small mb-0">{{ cat_b.description }}</p>
-                {% endif %}
-              </div>
-              <a
-                href="{% url 'catalogue:liste_par_catalogue' catalogue_slug=cat_b.slug %}"
-                class="btn btn-outline-bleu btn-sm"
-              >
-                Voir {{ cat_b.nom }} ({{ cat_b.produits_actifs|length }})
-              </a>
-            </div>
-
-            <div class="row g-4">
-              {% for produit in cat_b.produits_actifs %}
-                {% include 'catalogue/includes/carte_produit.html' %}
-              {% empty %}
-                <div class="col-12">
-                  <div class="alert text-poterie-muted small mb-0" style="background-color: var(--poterie-sable); border: 1px solid var(--poterie-bordure);">
-                    Aucun produit disponible dans ce catalogue pour le moment.
-                  </div>
-                </div>
-              {% endfor %}
-            </div>
-          </section>
-        {% endfor %}
-
-      {% else %}
-        <!-- Vue filtrée (par catalogue, par catégorie, ou combinaison des deux) -->
-        {% if catalogue_selectionne or request.resolver_match.kwargs.slug %}
-          <div class="d-flex flex-wrap justify-content-between align-items-center rounded p-3 mb-4"
-               style="background-color: var(--poterie-sable); border: 1px solid var(--poterie-bordure);">
-            <div class="small">
-              <span class="text-poterie-muted">Filtre actif :</span>
-              {% if catalogue_selectionne %}
-                <span class="badge badge-bleu ms-1">{{ catalogue_selectionne.nom }}</span>
+      <!-- Filtre actif si sélectionné -->
+      {% if catalogue_selectionne or request.resolver_match.kwargs.slug %}
+        <div class="d-flex flex-wrap justify-content-between align-items-center rounded p-3 mb-4"
+             style="background-color: var(--poterie-sable); border: 1px solid var(--poterie-bordure);">
+          <div class="small">
+            <span class="text-poterie-muted">Filtre actif :</span>
+            {% if catalogue_selectionne %}
+              <span class="badge badge-bleu ms-1">{{ catalogue_selectionne.nom }}</span>
+            {% endif %}
+            {% for categorie in categories %}
+              {% if request.resolver_match.kwargs.slug == categorie.slug %}
+                <span class="badge badge-terracotta ms-1">{{ categorie.nom }}</span>
               {% endif %}
-              {% for categorie in categories %}
-                {% if request.resolver_match.kwargs.slug == categorie.slug %}
-                  <span class="badge badge-terracotta ms-1">{{ categorie.nom }}</span>
-                {% endif %}
-              {% endfor %}
-            </div>
-            <a href="{% url 'catalogue:liste_produits' %}" class="btn btn-outline-bleu btn-sm">
-              <i class="fas fa-times me-1"></i> Réinitialiser les filtres
-            </a>
+            {% endfor %}
           </div>
-        {% endif %}
-
-        <div class="row g-4">
-          {% for produit in produits %}
-            {% include 'catalogue/includes/carte_produit.html' %}
-          {% empty %}
-            <div class="col-12">
-              <div class="alert mb-0" style="background-color: var(--poterie-bleu-clair); color: var(--poterie-bleu); border: 1px solid rgba(30, 78, 104, 0.2);">
-                Aucun produit disponible ne correspond à cette sélection.
-              </div>
-            </div>
-          {% endfor %}
+          <a href="{% url 'catalogue:liste_produits' %}" class="btn btn-outline-bleu btn-sm">
+            <i class="fas fa-times me-1"></i> Réinitialiser les filtres
+          </a>
         </div>
       {% endif %}
+
+      <!-- 1. SCÈNE VITRINE INTERACTIVE ANIMÉE -->
+      <section class="vitrine-stage shadow-sm mb-5" id="vitrineInteractiveStage">
+        <div class="vitrine-watermark" id="vitrineWatermark">01</div>
+
+        <div class="vitrine-grid">
+          <!-- Gauche : Index + Infos produit -->
+          <div id="vitrineInfoCol">
+            <div class="d-flex align-items-baseline gap-2 mb-2">
+              <span class="vitrine-index-num" id="vitrineIndexNum">01</span>
+              <span class="vitrine-index-total" id="vitrineIndexTotal">/ 01</span>
+            </div>
+            <div class="small fw-bold text-uppercase mb-1" style="color: var(--poterie-terracotta); letter-spacing: 0.08em;" id="vitrineCategory">
+              Collection Atelier
+            </div>
+            <h2 class="vitrine-title" id="vitrineTitle">Chargement...</h2>
+            <p class="vitrine-desc" id="vitrineDesc"></p>
+            <div class="d-flex flex-wrap align-items-center gap-3">
+              <span class="vitrine-price" id="vitrinePrice"></span>
+              <a href="#" id="vitrineDetailLink" class="btn btn-poterie btn-sm fw-semibold">
+                Voir la pièce <i class="fas fa-arrow-right ms-1"></i>
+              </a>
+            </div>
+          </div>
+
+          <!-- Centre : Pièce animée -->
+          <div class="vitrine-visual-box">
+            <div class="vitrine-halo" id="vitrineHalo"></div>
+            <div class="vitrine-img-frame" id="vitrineImgFrame">
+              <img id="vitrineImg" src="" alt="Pièce de poterie">
+            </div>
+          </div>
+
+          <!-- Droite : Badge circulaire + Liste sélective -->
+          <div class="vitrine-right-col">
+            <div class="vitrine-circle-badge" id="vitrineCircleBadge">
+              <span class="fw-bold titre-poterie" style="font-size: 0.85rem; line-height: 1.05;" id="vitrineBadgeTop">ACTIF</span>
+              <span class="text-poterie-muted fw-semibold" style="font-size: 0.58rem; text-transform: uppercase;" id="vitrineBadgeSub">ATELIER</span>
+            </div>
+
+            <div class="w-100">
+              <div class="small fw-bold text-uppercase text-poterie-muted mb-1" style="font-size: 0.68rem; letter-spacing: 0.1em;">
+                Pièces de la sélection
+              </div>
+              <div class="vitrine-pick-list" id="vitrinePickList"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="vitrine-footer-bar">
+          <div>
+            <i class="fas fa-mouse me-1" style="color: var(--poterie-terracotta);"></i>
+            Faites défiler ou cliquez sur une pièce pour animer la vitrine
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-sm btn-outline-bleu active" id="vitrineAutoBtn" title="Activer/Désactiver l'animation automatique">
+              <i class="fas fa-pause me-1"></i> Auto
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-bleu" id="vitrinePrevBtn" title="Précédent">
+              <i class="fas fa-chevron-left"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-poterie" id="vitrineNextBtn" title="Suivant">
+              <i class="fas fa-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. VUE COMPLÈTE PAR CATALOGUE OU PAR FILTRE -->
+      <div id="catalogueClassicGrid">
+        {% if not catalogue_selectionne and not request.resolver_match.kwargs.slug and catalogues %}
+          {% for cat_b in catalogues %}
+            <section class="mb-5">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-3" style="border-bottom: 2px solid var(--poterie-bordure);">
+                <div>
+                  <h2 class="h4 fw-bold mb-0 titre-poterie">{{ cat_b.nom }}</h2>
+                  {% if cat_b.description %}
+                    <p class="text-poterie-muted small mb-0">{{ cat_b.description }}</p>
+                  {% endif %}
+                </div>
+                <a
+                  href="{% url 'catalogue:liste_par_catalogue' catalogue_slug=cat_b.slug %}"
+                  class="btn btn-outline-bleu btn-sm"
+                >
+                  Voir {{ cat_b.nom }} ({{ cat_b.produits_actifs|length }})
+                </a>
+              </div>
+
+              <div class="row g-4">
+                {% for produit in cat_b.produits_actifs %}
+                  {% include 'catalogue/includes/carte_produit.html' %}
+                {% empty %}
+                  <div class="col-12">
+                    <div class="alert text-poterie-muted small mb-0" style="background-color: var(--poterie-sable); border: 1px solid var(--poterie-bordure);">
+                      Aucun produit disponible dans ce catalogue pour le moment.
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            </section>
+          {% endfor %}
+        {% else %}
+          <div class="row g-4">
+            {% for produit in produits %}
+              {% include 'catalogue/includes/carte_produit.html' %}
+            {% empty %}
+              <div class="col-12">
+                <div class="alert mb-0" style="background-color: var(--poterie-bleu-clair); color: var(--poterie-bleu); border: 1px solid rgba(30, 78, 104, 0.2);">
+                  Aucun produit disponible ne correspond à cette sélection.
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
     </div>
 
     <!-- COLONNE DROITE : Filtres Catalogues & Catégories -->
     <aside class="col-lg-3">
       <div class="position-sticky" style="top: 1.5rem;">
-        <!-- Carte Filtre Catalogues -->
         <div class="card shadow-sm card-poterie mb-4">
           <div class="card-body">
             <h2 class="h6 fw-bold text-uppercase titre-poterie mb-3">
@@ -148,7 +468,6 @@
           </div>
         </div>
 
-        <!-- Carte Filtre Catégories -->
         <div class="card shadow-sm card-poterie">
           <div class="card-body">
             <h2 class="h6 fw-bold text-uppercase titre-poterie mb-3">
@@ -195,4 +514,234 @@
     </aside>
   </div>
 </div>
+
+{# Données dynamiques extraites des produits affichés sur la page #}
+{% if produits %}
+  {{ produits|length|json_script:"vitrineCount" }}
+{% endif %}
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    // Collecte des produits depuis les cartes rendues dans le DOM (compatible avec tous les contextes de vue)
+    const cardEls = Array.from(document.querySelectorAll('#catalogueClassicGrid .card'));
+    const items = [];
+
+    cardEls.forEach(function (card) {
+      const titleEl = card.querySelector('.card-title, h5, h4, h3');
+      const imgEl = card.querySelector('img');
+      const linkEl = card.querySelector('a[href]');
+      const priceEl = card.querySelector('[class*="prix"], .fw-bold');
+
+      if (titleEl && titleEl.textContent.trim()) {
+        const title = titleEl.textContent.trim();
+        const alreadyAdded = items.some(i => i.title === title);
+        if (!alreadyAdded) {
+          const descEl = card.querySelector('.card-text, p.text-muted, p.small');
+          items.push({
+            title: title,
+            desc: descEl ? descEl.textContent.trim() : "Pièce artisanale façonnée à l'atelier La Carthagenoise.",
+            price: priceEl ? priceEl.textContent.trim() : '',
+            img: imgEl && imgEl.getAttribute('src') ? imgEl.getAttribute('src') : '',
+            url: linkEl ? linkEl.getAttribute('href') : '#'
+          });
+        }
+      }
+    });
+
+    const stageEl = document.getElementById('vitrineInteractiveStage');
+    if (!stageEl || items.length === 0) {
+      if (stageEl) stageEl.style.display = 'none';
+      return;
+    }
+
+    let current = 0;
+    let locked = false;
+
+    // Paramètres de l'animation automatique
+    const AUTO_DELAY = 3500;
+    let autoEnabled = true;
+    let autoTimer = null;
+    const autoBtn = document.getElementById('vitrineAutoBtn');
+
+    const totalStr = String(items.length).padStart(2, '0');
+    const numEl = document.getElementById('vitrineIndexNum');
+    const totalEl = document.getElementById('vitrineIndexTotal');
+    const watermarkEl = document.getElementById('vitrineWatermark');
+    const titleEl = document.getElementById('vitrineTitle');
+    const descEl = document.getElementById('vitrineDesc');
+    const priceEl = document.getElementById('vitrinePrice');
+    const linkEl = document.getElementById('vitrineDetailLink');
+    const imgEl = document.getElementById('vitrineImg');
+    const frameEl = document.getElementById('vitrineImgFrame');
+    const infoColEl = document.getElementById('vitrineInfoCol');
+    const badgeEl = document.getElementById('vitrineCircleBadge');
+    const badgeTopEl = document.getElementById('vitrineBadgeTop');
+    const pickListEl = document.getElementById('vitrinePickList');
+
+    totalEl.textContent = '/ ' + totalStr;
+
+    function updateAutoButtonUI() {
+      if (!autoBtn) return;
+      if (autoEnabled) {
+        autoBtn.classList.add('active');
+        autoBtn.innerHTML = '<i class="fas fa-pause me-1"></i> Auto';
+      } else {
+        autoBtn.classList.remove('active');
+        autoBtn.innerHTML = '<i class="fas fa-play me-1"></i> Auto';
+      }
+    }
+
+    function startAutoPlay() {
+      stopAutoPlay();
+      if (!autoEnabled || items.length <= 1) return;
+      autoTimer = setInterval(function () {
+        if (!locked) {
+          executeGoTo(current + 1);
+        }
+      }, AUTO_DELAY);
+    }
+
+    function stopAutoPlay() {
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+      }
+    }
+
+    function resetAutoPlay() {
+      if (autoEnabled) {
+        startAutoPlay();
+      }
+    }
+
+    items.forEach(function (item, idx) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'vitrine-pick-item' + (idx === 0 ? ' active' : '');
+      btn.innerHTML = `<span>${String(idx + 1).padStart(2, '0')}</span><span class="text-truncate">${item.title}</span>`;
+      btn.addEventListener('click', function () {
+        goTo(idx);
+      });
+      pickListEl.appendChild(btn);
+    });
+
+    function renderSlide(idx, animate) {
+      const item = items[idx];
+      const numStr = String(idx + 1).padStart(2, '0');
+
+      numEl.textContent = numStr;
+      watermarkEl.textContent = numStr;
+      titleEl.textContent = item.title;
+      descEl.textContent = item.desc;
+      priceEl.textContent = item.price;
+      linkEl.setAttribute('href', item.url);
+      badgeTopEl.textContent = numStr;
+
+      if (item.img) {
+        imgEl.src = item.img;
+        imgEl.alt = item.title;
+      }
+
+      document.querySelectorAll('.vitrine-pick-item').forEach((el, i) => {
+        el.classList.toggle('active', i === idx);
+      });
+
+      if (animate) {
+        infoColEl.classList.remove('vitrine-text-out', 'vitrine-text-in');
+        void infoColEl.offsetWidth;
+        infoColEl.classList.add('vitrine-text-in');
+
+        frameEl.classList.remove('vitrine-img-out', 'vitrine-img-in');
+        void frameEl.offsetWidth;
+        frameEl.classList.add('vitrine-img-in');
+
+        badgeEl.classList.add('pop');
+        setTimeout(() => badgeEl.classList.remove('pop'), 350);
+      }
+    }
+
+    function executeGoTo(newIdx) {
+      if (locked || newIdx === current) return;
+      locked = true;
+
+      infoColEl.classList.add('vitrine-text-out');
+      frameEl.classList.remove('vitrine-img-in');
+      frameEl.classList.add('vitrine-img-out');
+
+      setTimeout(() => {
+        current = (newIdx + items.length) % items.length;
+        renderSlide(current, true);
+        setTimeout(() => { locked = false; }, 320);
+      }, 220);
+    }
+
+    function goTo(newIdx) {
+      executeGoTo(newIdx);
+      resetAutoPlay();
+    }
+
+    if (autoBtn) {
+      autoBtn.addEventListener('click', function () {
+        autoEnabled = !autoEnabled;
+        updateAutoButtonUI();
+        if (autoEnabled) startAutoPlay();
+        else stopAutoPlay();
+      });
+    }
+
+    document.getElementById('vitrineNextBtn').addEventListener('click', () => goTo(current + 1));
+    document.getElementById('vitrinePrevBtn').addEventListener('click', () => goTo(current - 1));
+
+    // Défilement à la molette uniquement lorsque le curseur est sur la vitrine
+    stageEl.addEventListener('wheel', function (e) {
+      if (Math.abs(e.deltaY) < 18) return;
+      e.preventDefault();
+      if (e.deltaY > 0) goTo(current + 1);
+      else goTo(current - 1);
+    }, { passive: false });
+
+    // Effet parallaxe doux + pause automatique au survol
+    stageEl.addEventListener('mouseenter', stopAutoPlay);
+
+    stageEl.addEventListener('mousemove', function (e) {
+      const rect = stageEl.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width - 0.5) * 12;
+      const y = ((e.clientY - rect.top) / rect.height - 0.5) * 12;
+      frameEl.style.transform = `translate(${x}px, ${y}px) rotate(${x * 0.35}deg)`;
+    });
+
+    stageEl.addEventListener('mouseleave', function () {
+      frameEl.style.transform = '';
+      resetAutoPlay();
+    });
+
+    // Pause automatique quand l'onglet du navigateur est inactif
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) stopAutoPlay();
+      else resetAutoPlay();
+    });
+
+    // Bascule Vitrine animée / Grille classique complète
+    const toggleBtn = document.getElementById('toggleVitrineGridBtn');
+    const classicGrid = document.getElementById('catalogueClassicGrid');
+    let gridExpanded = false;
+
+    if (toggleBtn && classicGrid) {
+      toggleBtn.addEventListener('click', function () {
+        gridExpanded = !gridExpanded;
+        if (gridExpanded) {
+          classicGrid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          toggleBtn.innerHTML = '<i class="fas fa-magic me-1"></i> Focus Vitrine Animée';
+        } else {
+          stageEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          toggleBtn.innerHTML = '<i class="fas fa-th-large me-1"></i> Voir toute la grille';
+        }
+      });
+    }
+
+    updateAutoButtonUI();
+    renderSlide(0, false);
+    startAutoPlay();
+  });
+</script>
 {% endblock %}

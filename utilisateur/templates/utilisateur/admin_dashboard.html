@@ -1,0 +1,451 @@
+{% extends 'base.html' %}
+
+{% block title %}Tableau de Bord Administrateur - La Carthagenoise{% endblock %}
+
+{% block extra_css %}
+<style>
+/* =========================================================
+   ANIMATIONS DASHBOARD ADMIN - STYLE POTERIE
+   ========================================================= */
+@keyframes poterieFadeSlideUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes poterieSlideInLeft {
+    from { opacity: 0; transform: translateX(-16px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+.poterie-admin-sidebar {
+    background: linear-gradient(180deg, var(--poterie-bleu) 0%, #152c3e 100%);
+    color: #ffffff;
+    border-radius: 1rem;
+    padding: 1.25rem;
+    animation: poterieSlideInLeft 0.35s ease-out both;
+}
+
+.poterie-admin-sidebar .nav-link {
+    color: rgba(255, 255, 255, 0.85);
+    border-radius: 0.65rem;
+    padding: 0.65rem 0.9rem;
+    margin-bottom: 0.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: background-color 0.2s ease, transform 0.2s ease, color 0.2s ease;
+}
+
+.poterie-admin-sidebar .nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    transform: translateX(4px);
+}
+
+.poterie-admin-sidebar .nav-link.active {
+    background-color: var(--poterie-terracotta);
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(196, 92, 50, 0.35);
+}
+
+.poterie-kpi-card {
+    opacity: 0;
+    animation: poterieFadeSlideUp 0.4s ease-out forwards;
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.poterie-kpi-card:nth-child(1) { animation-delay: 0.05s; }
+.poterie-kpi-card:nth-child(2) { animation-delay: 0.12s; }
+.poterie-kpi-card:nth-child(3) { animation-delay: 0.19s; }
+.poterie-kpi-card:nth-child(4) { animation-delay: 0.26s; }
+
+.poterie-kpi-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 22px rgba(45, 34, 27, 0.1) !important;
+}
+
+.poterie-kpi-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.25s ease;
+}
+
+.poterie-kpi-card:hover .poterie-kpi-icon {
+    transform: scale(1.08) rotate(-4deg);
+}
+
+.poterie-filter-pill {
+    border: 1px solid var(--poterie-bordure);
+    background-color: #ffffff;
+    color: var(--poterie-texte);
+    border-radius: 999px;
+    padding: 0.35rem 0.9rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.poterie-filter-pill:hover {
+    background-color: var(--poterie-sable);
+    border-color: var(--poterie-terracotta);
+}
+
+.poterie-filter-pill.active {
+    background-color: var(--poterie-terracotta);
+    border-color: var(--poterie-terracotta);
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(196, 92, 50, 0.25);
+}
+
+.poterie-table-animated tbody tr {
+    opacity: 0;
+    animation: poterieFadeSlideUp 0.35s ease-out forwards;
+    transition: background-color 0.18s ease;
+}
+
+.poterie-table-animated tbody tr:nth-child(1) { animation-delay: 0.10s; }
+.poterie-table-animated tbody tr:nth-child(2) { animation-delay: 0.15s; }
+.poterie-table-animated tbody tr:nth-child(3) { animation-delay: 0.20s; }
+.poterie-table-animated tbody tr:nth-child(4) { animation-delay: 0.25s; }
+.poterie-table-animated tbody tr:nth-child(n+5) { animation-delay: 0.30s; }
+
+.poterie-table-animated tbody tr:hover {
+    background-color: rgba(196, 92, 50, 0.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .poterie-admin-sidebar,
+    .poterie-kpi-card,
+    .poterie-table-animated tbody tr {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="my-4">
+    <div class="row g-4">
+        <!-- BARRE LATÉRALE GAUCHE -->
+        <aside class="col-lg-3">
+            <div class="poterie-admin-sidebar shadow-sm position-sticky" style="top: 1.25rem;">
+                <!-- Profil Administrateur -->
+                <div class="text-center pb-3 mb-3" style="border-bottom: 1px solid rgba(255,255,255,0.15);">
+                    <div class="mx-auto mb-2 d-flex align-items-center justify-content-center rounded-circle fw-bold"
+                         style="width: 58px; height: 58px; background-color: var(--poterie-terracotta); font-size: 1.25rem;">
+                        {{ request.user.username|slice:":1"|upper }}
+                    </div>
+                    <div class="fw-bold">{{ request.user.get_full_name|default:request.user.username }}</div>
+                    <div class="small" style="color: rgba(255,255,255,0.75);">Atelier La Carthagenoise</div>
+                </div>
+
+                <!-- Navigation Espace Admin -->
+                <nav class="nav flex-column">
+                    <a class="nav-link active" href="{% url 'utilisateur:admin_dashboard' %}">
+                        <span><i class="fas fa-chart-line me-2"></i>Tableau de bord</span>
+                    </a>
+                    <a class="nav-link" href="{% url 'pages:liste_messages_contact' %}">
+                        <span><i class="fas fa-inbox me-2"></i>Messages Contact</span>
+                        {% if nb_messages_non_lus > 0 %}
+                            <span class="badge rounded-pill bg-light text-dark">{{ nb_messages_non_lus }}</span>
+                        {% endif %}
+                    </a>
+                    <a class="nav-link" href="{% url 'devis:gestion_commandes' %}">
+                        <span><i class="fas fa-tasks me-2"></i>Commandes & Devis</span>
+                    </a>
+                    <a class="nav-link" href="{% url 'catalogue:admin_produits' %}">
+                        <span><i class="fas fa-boxes me-2"></i>Catalogue Poterie</span>
+                    </a>
+                    <a class="nav-link" href="{% url 'utilisateur:admin_utilisateurs' %}">
+                        <span><i class="fas fa-users-cog me-2"></i>Utilisateurs & Clients</span>
+                        {% if stats_dashboard.total_utilisateurs %}
+                            <span class="badge rounded-pill bg-light text-dark">{{ stats_dashboard.total_utilisateurs }}</span>
+                        {% endif %}
+                    </a>
+                </nav>
+            </div>
+        </aside>
+
+        <!-- ZONE PRINCIPALE -->
+        <div class="col-lg-9">
+            <!-- En-tête -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                <div>
+                    <h1 class="h3 fw-bold titre-poterie mb-1">Tableau de Bord Atelier</h1>
+                    <p class="text-poterie-muted small mb-0">Vue d'ensemble des échanges clients, devis, produits et utilisateurs.</p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'utilisateur:admin_utilisateurs' %}" class="btn btn-outline-bleu btn-sm fw-semibold">
+                        <i class="fas fa-users me-1"></i> Gérer les clients
+                    </a>
+                    <a href="{% url 'pages:liste_messages_contact' %}" class="btn btn-poterie btn-sm fw-semibold">
+                        <i class="fas fa-envelope-open-text me-1"></i> Ouvrir la messagerie
+                    </a>
+                </div>
+            </div>
+
+            <!-- 4 Cartes KPI animées et cliquables -->
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-xl-3 poterie-kpi-card">
+                    <a href="{% url 'pages:liste_messages_contact' %}" class="text-decoration-none">
+                        <div class="card card-poterie shadow-sm h-100" style="border-left: 4px solid var(--poterie-terracotta);">
+                            <div class="card-body d-flex align-items-center justify-content-between">
+                                <div>
+                                    <div class="small text-poterie-muted">Messages non lus</div>
+                                    <h3 class="fw-bold mb-0 counter-animate" style="color: var(--poterie-terracotta);"
+                                        data-target="{{ stats_dashboard.messages_non_lus|default:0 }}">0</h3>
+                                </div>
+                                <span class="poterie-kpi-icon" style="background-color: rgba(196, 92, 50, 0.14); color: var(--poterie-terracotta);">
+                                    <i class="fas fa-envelope fa-lg"></i>
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-sm-6 col-xl-3 poterie-kpi-card">
+                    <a href="{% url 'pages:liste_messages_contact' %}" class="text-decoration-none">
+                        <div class="card card-poterie shadow-sm h-100" style="border-left: 4px solid var(--poterie-bleu);">
+                            <div class="card-body d-flex align-items-center justify-content-between">
+                                <div>
+                                    <div class="small text-poterie-muted">Total messages</div>
+                                    <h3 class="fw-bold titre-poterie mb-0 counter-animate"
+                                        data-target="{{ stats_dashboard.total_messages|default:0 }}">0</h3>
+                                </div>
+                                <span class="poterie-kpi-icon" style="background-color: rgba(31, 64, 90, 0.12); color: var(--poterie-bleu);">
+                                    <i class="fas fa-comments fa-lg"></i>
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-sm-6 col-xl-3 poterie-kpi-card">
+                    <a href="{% url 'utilisateur:admin_utilisateurs' %}" class="text-decoration-none">
+                        <div class="card card-poterie shadow-sm h-100" style="border-left: 4px solid var(--poterie-olive);">
+                            <div class="card-body d-flex align-items-center justify-content-between">
+                                <div>
+                                    <div class="small text-poterie-muted">Utilisateurs inscrits</div>
+                                    <h3 class="fw-bold mb-0 counter-animate" style="color: var(--poterie-olive);"
+                                        data-target="{{ stats_dashboard.total_utilisateurs|default:0 }}">0</h3>
+                                </div>
+                                <span class="poterie-kpi-icon" style="background-color: rgba(93, 112, 82, 0.14); color: var(--poterie-olive);">
+                                    <i class="fas fa-users fa-lg"></i>
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-sm-6 col-xl-3 poterie-kpi-card">
+                    <a href="{% url 'utilisateur:admin_utilisateurs' %}?type=revendeur" class="text-decoration-none">
+                        <div class="card card-poterie shadow-sm h-100" style="border-left: 4px solid var(--poterie-argile);">
+                            <div class="card-body d-flex align-items-center justify-content-between">
+                                <div>
+                                    <div class="small text-poterie-muted">Revendeurs & Artisans</div>
+                                    <h3 class="fw-bold titre-poterie mb-0 counter-animate"
+                                        data-target="{{ stats_dashboard.clients_pros|default:0 }}">0</h3>
+                                </div>
+                                <span class="poterie-kpi-icon" style="background-color: rgba(168, 118, 72, 0.16); color: var(--poterie-argile);">
+                                    <i class="fas fa-store fa-lg"></i>
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Filtres rapides des messages -->
+            <div class="card card-poterie shadow-sm mb-4">
+                <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div class="d-flex flex-wrap gap-2" id="dashboardFilterPills">
+                        <button type="button" class="poterie-filter-pill active" data-filter="all">Tous</button>
+                        <button type="button" class="poterie-filter-pill" data-filter="non_lu">Non lus</button>
+                        <button type="button" class="poterie-filter-pill" data-filter="repondu">Répondus</button>
+                    </div>
+                    <div style="min-width: 240px;">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white" style="border-color: var(--poterie-bordure); color: var(--poterie-muted);">
+                                <i class="fas fa-search"></i>
+                            </span>
+                            <input type="text" id="dashboardQuickSearch" class="form-control"
+                                   style="border-color: var(--poterie-bordure);"
+                                   placeholder="Filtrer par client ou sujet...">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tableau des derniers messages -->
+            <div class="card card-poterie shadow-sm mb-4">
+                <div class="card-header card-header-poterie d-flex justify-content-between align-items-center py-3">
+                    <h2 class="h6 fw-bold mb-0">
+                        <i class="fas fa-bolt me-2" style="color: var(--poterie-argile);"></i>Activité récente des messages
+                    </h2>
+                    <a href="{% url 'pages:liste_messages_contact' %}" class="btn btn-sm btn-outline-light">Tout voir</a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-poterie poterie-table-animated align-middle mb-0" id="dashboardMessagesTable">
+                            <thead>
+                                <tr>
+                                    <th>État</th>
+                                    <th>Client</th>
+                                    <th>Sujet</th>
+                                    <th>Date</th>
+                                    <th class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for msg in derniers_messages %}
+                                    <tr data-status="{% if not msg.lu %}non_lu{% else %}lu{% endif %} {% if msg.repondu %}repondu{% endif %}">
+                                        <td class="text-nowrap">
+                                            {% if msg.lu %}
+                                                <span class="badge badge-olive">Lu</span>
+                                            {% else %}
+                                                <span class="badge badge-terracotta">Non lu</span>
+                                            {% endif %}
+                                            {% if msg.repondu %}
+                                                <span class="badge badge-email-bleu ms-1">Répondu</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="fw-bold titre-poterie">{{ msg.nom }}</div>
+                                            <div class="small text-poterie-muted">{{ msg.email }}</div>
+                                        </td>
+                                        <td>
+                                            <div class="fw-semibold titre-poterie">{{ msg.sujet }}</div>
+                                            <div class="small text-poterie-muted">{{ msg.message|truncatewords:12 }}</div>
+                                        </td>
+                                        <td class="small text-poterie-muted text-nowrap">{{ msg.date_envoi|date:"d/m/Y H:i" }}</td>
+                                        <td class="text-end">
+                                            <a href="{% url 'pages:liste_messages_contact' %}?q={{ msg.email|urlencode }}"
+                                               class="btn btn-sm btn-poterie">Ouvrir</a>
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="5" class="text-center py-4 text-poterie-muted">
+                                            Aucune activité récente à afficher.
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aperçu des derniers comptes créés -->
+            {% if derniers_utilisateurs %}
+            <div class="card card-poterie shadow-sm">
+                <div class="card-header card-header-poterie d-flex justify-content-between align-items-center py-3">
+                    <h2 class="h6 fw-bold mb-0">
+                        <i class="fas fa-user-plus me-2" style="color: var(--poterie-argile);"></i>Derniers comptes inscrits
+                    </h2>
+                    <a href="{% url 'utilisateur:admin_utilisateurs' %}" class="btn btn-sm btn-outline-light">Gérer tous</a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-poterie poterie-table-animated align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Utilisateur</th>
+                                    <th>Email</th>
+                                    <th>Type</th>
+                                    <th>Entreprise</th>
+                                    <th class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for u in derniers_utilisateurs %}
+                                    <tr>
+                                        <td class="fw-bold titre-poterie">{{ u.username }}</td>
+                                        <td class="text-poterie-muted">{{ u.email|default:"-" }}</td>
+                                        <td>
+                                            {% if u.profil %}
+                                                <span class="badge badge-email-bleu">{{ u.profil.get_type_client_display }}</span>
+                                            {% else %}
+                                                <span class="badge" style="background-color: var(--poterie-sable); color: var(--poterie-texte); border: 1px solid var(--poterie-bordure);">Standard</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ u.profil.nom_entreprise|default:"-" }}</td>
+                                        <td class="text-end">
+                                            <a href="{% url 'utilisateur:modifier_utilisateur_admin' u.id %}" class="btn btn-sm btn-outline-bleu">
+                                                <i class="fas fa-edit me-1"></i> Modifier
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // 1. Animation des compteurs KPI
+    document.querySelectorAll('.counter-animate').forEach(function (el) {
+        const target = parseInt(el.getAttribute('data-target'), 10) || 0;
+        const duration = 650;
+        const startTime = performance.now();
+        function updateCounter(now) {
+            const progress = Math.min((now - startTime) / duration, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            el.textContent = Math.round(eased * target);
+            if (progress < 1) requestAnimationFrame(updateCounter);
+        }
+        requestAnimationFrame(updateCounter);
+    });
+
+    // 2. Filtrage dynamique par pilules et recherche instantanée
+    const pills = document.querySelectorAll('#dashboardFilterPills .poterie-filter-pill');
+    const searchInput = document.getElementById('dashboardQuickSearch');
+    const rows = document.querySelectorAll('#dashboardMessagesTable tbody tr[data-status]');
+    let currentFilter = 'all';
+
+    function applyFilters() {
+        const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        rows.forEach(function (row) {
+            const status = row.getAttribute('data-status') || '';
+            const text = row.textContent.toLowerCase();
+            const matchFilter = currentFilter === 'all' || status.includes(currentFilter);
+            const matchSearch = !query || text.includes(query);
+            if (matchFilter && matchSearch) {
+                row.style.display = '';
+                row.style.animation = 'none';
+                void row.offsetWidth;
+                row.style.animation = 'poterieFadeSlideUp 0.25s ease-out forwards';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+
+    pills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+            pills.forEach(p => p.classList.remove('active'));
+            pill.classList.add('active');
+            currentFilter = pill.getAttribute('data-filter') || 'all';
+            applyFilters();
+        });
+    });
+
+    if (searchInput) searchInput.addEventListener('input', applyFilters);
+});
+</script>
+{% endblock %}

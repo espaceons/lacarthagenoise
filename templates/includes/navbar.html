@@ -110,6 +110,11 @@
                   {% if user.is_staff %}
                     <li><hr class="dropdown-divider"></li>
                     <li>
+                      <a class="dropdown-item fw-bold" href="{% url 'utilisateur:admin_dashboard' %}" style="color: var(--poterie-terracotta);">
+                        <i class="fas fa-chart-line me-1"></i> Tableau de Bord
+                      </a>
+                    </li>
+                    <li>
                       <a class="dropdown-item fw-bold staff-commandes" href="{% url 'devis:gestion_commandes' %}">
                         <i class="fas fa-tasks me-1"></i> Gestion des Commandes
                       </a>
