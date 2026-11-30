@@ -27,9 +27,19 @@
   --bs-link-hover-color: var(--poterie-terracotta-dark);
 }
 
+/* Prévention des débordements horizontaux sur mobile */
+html,
 body {
+  max-width: 100%;
+  overflow-x: hidden;
   background-color: var(--poterie-creme);
   color: var(--poterie-texte);
+}
+
+img,
+video,
+svg {
+  max-width: 100%;
 }
 
 .card,
@@ -203,6 +213,12 @@ body {
   border-bottom: 1px solid var(--poterie-bordure);
 }
 
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 .table-poterie thead {
   background-color: var(--poterie-sable);
   color: var(--poterie-bleu);
@@ -211,6 +227,7 @@ body {
 .table-poterie thead th {
   border-bottom: 2px solid var(--poterie-bordure);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .table-poterie tbody tr:hover {
@@ -316,4 +333,47 @@ body {
   background-color: var(--poterie-bleu);
   color: var(--poterie-creme);
   font-weight: 600;
+}
+
+/* =========================================
+   RESPONSIVE TABLETTE & MOBILE
+   ========================================= */
+@media (max-width: 991.98px) {
+  .navbar.navbar-poterie .navbar-brand {
+    font-size: 1.05rem;
+  }
+
+  .navbar.navbar-poterie .navbar-collapse {
+    padding-top: 0.75rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .navbar.navbar-poterie .btn-devis-poterie {
+    width: 100%;
+    justify-content: center;
+    margin-left: 0 !important;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .container,
+  .container-fluid {
+    padding-left: 0.85rem;
+    padding-right: 0.85rem;
+  }
+
+  h1,
+  .h1 {
+    font-size: 1.45rem;
+  }
+
+  h2,
+  .h2 {
+    font-size: 1.2rem;
+  }
+
+  .btn-lg {
+    padding: 0.65rem 1rem;
+    font-size: 1rem;
+  }
 }
