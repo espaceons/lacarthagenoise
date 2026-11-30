@@ -76,7 +76,7 @@
       text-align: left;
       border-color: #1E4E68;
     }
-    table.items tbody tr:nth-child(even) {
+    table.items tbody tr.alt-row td {
       background-color: #FAF7F2;
     }
     .text-end {
@@ -147,12 +147,12 @@
     </thead>
     <tbody>
       {% for item in lignes_avec_total %}
-        <tr>
+        <tr class="{% cycle '' 'alt-row' %}">
           <td>{{ item.ligne.produit.reference }}</td>
           <td>{{ item.ligne.produit.nom }}</td>
           <td class="text-center">{{ item.ligne.quantite }}</td>
-          <td class="text-end">{{ item.prix_unitaire }} DT</td>
-          <td class="text-end">{{ item.sous_total }} DT</td>
+          <td class="text-end">{{ item.prix_unitaire|floatformat:2 }} DT</td>
+          <td class="text-end">{{ item.sous_total|floatformat:2 }} DT</td>
         </tr>
       {% empty %}
         <tr>
@@ -161,7 +161,7 @@
       {% endfor %}
       <tr class="total-row">
         <td colspan="4" class="text-end">Total général</td>
-        <td class="text-end total-amount">{{ total_general }} DT</td>
+        <td class="text-end total-amount">{{ total_general|floatformat:2 }} DT</td>
       </tr>
     </tbody>
   </table>

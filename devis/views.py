@@ -125,23 +125,90 @@ def clear_devis(request):
     return redirect('devis:view_devis')
 
 
+def update_devis_quantite(request, produit_id):
+    """Met à jour ou supprime la quantité demandée d'un produit dans la session devis."""
+    produit = get_object_or_404(Produit, pk=produit_id)
+    devis_panier = request.session.get(DEVIS_SESSION_KEY, {})
+    produit_key = str(produit_id)
+
+    if produit_key not in devis_panier:
+        return redirect('devis:view_devis')
+
+    quantite_raw = request.POST.get('quantite_demander', 1)
+    try:
+        nouvelle_qte = int(quantite_raw)
+    except (ValueError, TypeError):
+        nouvelle_qte = _get_quantite_demander(devis_panier[produit_key])
+
+    if nouvelle_qte <= 0:
+        del devis_panier[produit_key]
+        request.session[DEVIS_SESSION_KEY] = devis_panier
+        request.session.modified = True
+        messages.error(
+            request, f"'{produit.nom}' a été retiré de la liste de devis.")
+        return redirect('devis:view_devis')
+
+    stock_dispo = getattr(produit, 'quantite_restante', None)
+    if stock_dispo is not None and stock_dispo > 0 and nouvelle_qte > stock_dispo:
+        nouvelle_qte = stock_dispo
+        messages.warning(
+            request,
+            f"Quantité ajustée au stock disponible ({stock_dispo}) pour '{produit.nom}'.",
+        )
+
+    item_actuel = devis_panier[produit_key]
+    if not isinstance(item_actuel, dict):
+        item_actuel = {
+            'nom': produit.nom,
+            'reference': produit.reference,
+            'image_url': produit.image.url if produit.image else None,
+        }
+
+    item_actuel['nom'] = item_actuel.get('nom') or produit.nom
+    item_actuel['reference'] = item_actuel.get(
+        'reference') or produit.reference
+    item_actuel['quantite_demander'] = nouvelle_qte
+    item_actuel.pop('quantite', None)
+    devis_panier[produit_key] = item_actuel
+
+    request.session[DEVIS_SESSION_KEY] = devis_panier
+    request.session.modified = True
+    messages.info(
+        request,
+        f"Quantité demandée pour '{produit.nom}' mise à jour ({nouvelle_qte}).",
+    )
+    return redirect('devis:view_devis')
 # -------------------------------------------
 # 2. VIEW DEVIS (Affichage)
 # -------------------------------------------
 
 def view_devis(request):
-    """Affiche le contenu du panier et rend le template view_devis.html."""
+    """Affiche le contenu du panier avec prix unitaires, sous-totaux et total général."""
     devis_panier_session = request.session.get(DEVIS_SESSION_KEY, {})
     devis_items = []
+    total_general = Decimal('0.00')
 
     for produit_id, item_data in devis_panier_session.items():
         try:
-            produit = Produit.objects.get(pk=produit_id)
+            produit = (
+                Produit.objects.select_related('categorie')
+                .prefetch_related('images')
+                .get(pk=produit_id)
+            )
             quantite_demander = _get_quantite_demander(item_data)
+            prix_unitaire = (
+                Decimal(str(produit.prix)
+                        ) if produit.prix is not None else Decimal('0.00')
+            )
+            sous_total = prix_unitaire * quantite_demander
+            total_general += sous_total
+
             devis_items.append({
                 'produit': produit,
                 'quantite': quantite_demander,
                 'quantite_demander': quantite_demander,
+                'prix_unitaire': prix_unitaire,
+                'sous_total': sous_total,
             })
         except Produit.DoesNotExist:
             continue
@@ -149,6 +216,7 @@ def view_devis(request):
     context = {
         'devis_items': devis_items,
         'devis_panier_session': devis_panier_session,
+        'total_general': total_general,
     }
     return render(request, 'devis/view_devis.html', context)
 
@@ -193,13 +261,23 @@ def submit_devis(request):
         for produit_id, item_data in devis_panier.items():
             try:
                 produit = Produit.objects.get(pk=produit_id)
-                quantite_demander = _get_quantite_demander(item_data)
+                quantite_demander = max(1, _get_quantite_demander(item_data))
+
+                stock_dispo = getattr(produit, 'quantite_restante', None)
+                if stock_dispo is not None and stock_dispo > 0 and quantite_demander > stock_dispo:
+                    quantite_demander = stock_dispo
+
+                prix_unit = (
+                    Decimal(str(produit.prix))
+                    if produit.prix is not None
+                    else Decimal('0.00')
+                )
 
                 LigneDevis.objects.create(
                     devis=devis,
                     produit=produit,
                     quantite=quantite_demander,
-                    prix_unitaire=produit.prix if produit.prix else 0,
+                    prix_unitaire=prix_unit,
                 )
                 lignes_creees += 1
             except Produit.DoesNotExist:
@@ -227,14 +305,40 @@ def submit_devis(request):
 
     initial_data = {}
     if request.user.is_authenticated:
-        initial_data['nom_client'] = request.user.get_full_name(
-        ) or request.user.username
+        initial_data['nom_client'] = (
+            request.user.get_full_name() or request.user.username
+        )
         initial_data['email_client'] = request.user.email
         if hasattr(request.user, 'profil'):
             initial_data['telephone'] = request.user.profil.telephone or ''
 
+    recap_items = []
+    total_general = Decimal('0.00')
+
+    for produit_id, item_data in devis_panier.items():
+        try:
+            produit = Produit.objects.get(pk=produit_id)
+            quantite_demander = max(1, _get_quantite_demander(item_data))
+            prix_unit = (
+                Decimal(str(produit.prix))
+                if produit.prix is not None
+                else Decimal('0.00')
+            )
+            sous_total = prix_unit * quantite_demander
+            total_general += sous_total
+            recap_items.append({
+                'produit': produit,
+                'quantite': quantite_demander,
+                'prix_unitaire': prix_unit,
+                'sous_total': sous_total,
+            })
+        except Produit.DoesNotExist:
+            continue
+
     context = {
         'initial_data': initial_data,
+        'recap_items': recap_items,
+        'total_general': total_general,
     }
     return render(request, 'devis/submit_devis.html', context)
 
@@ -310,12 +414,24 @@ def changer_statut_commande(request, devis_id):
     return redirect('devis:gestion_commandes')
 
 
+from decimal import Decimal
+
+from django.contrib.admin.views.decorators import staff_member_required
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
+from django.template.loader import render_to_string
+from xhtml2pdf import pisa
+
+from .models import Devis
+
+
 @staff_member_required(login_url='utilisateur:login')
 def devis_pdf(request, devis_id):
     """Génère et retourne le document PDF d'un devis donné avec xhtml2pdf."""
     devis = get_object_or_404(
         Devis.objects.select_related('utilisateur__profil').prefetch_related(
-            'lignedevis_set__produit'),
+            'lignedevis_set__produit__categorie'
+        ),
         pk=devis_id,
     )
 
@@ -323,8 +439,11 @@ def devis_pdf(request, devis_id):
     total_general = Decimal('0.00')
 
     for ligne in devis.lignedevis_set.all():
-        prix_unit = ligne.prix_unitaire if ligne.prix_unitaire is not None else Decimal(
-            '0.00')
+        prix_unit = (
+            Decimal(str(ligne.prix_unitaire))
+            if ligne.prix_unitaire is not None
+            else Decimal('0.00')
+        )
         sous_total = prix_unit * ligne.quantite
         total_general += sous_total
         lignes_avec_total.append({
@@ -340,7 +459,8 @@ def devis_pdf(request, devis_id):
     }
 
     html_string = render_to_string(
-        'devis/devis_pdf.html', context, request=request)
+        'devis/devis_pdf.html', context, request=request
+    )
 
     response = HttpResponse(content_type='application/pdf')
     response['Content-Disposition'] = f'inline; filename="devis_{devis.id}.pdf"'

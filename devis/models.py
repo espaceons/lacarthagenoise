@@ -1,4 +1,5 @@
 # devis/models.py
+from decimal import Decimal
 from django.db import models
 from django.contrib.auth.models import User
 from catalogue.models import Produit
@@ -20,6 +21,9 @@ class DevisRequest(models.Model):
 
     def __str__(self):
         return f"Devis de {self.nom_complet} ({self.date_soumission.strftime('%Y-%m-%d')})"
+
+
+from decimal import Decimal
 
 
 class Devis(models.Model):
@@ -44,6 +48,13 @@ class Devis(models.Model):
 
     def __str__(self):
         return f"Devis #{self.id} - {self.get_statut_display()}"
+
+    def total_estime(self):
+        """Calcule le montant total du devis à partir de toutes ses LigneDevis."""
+        total = Decimal('0.00')
+        for ligne in self.lignedevis_set.select_related('produit').all():
+            total += ligne.sous_total()
+        return total
 
     def save(self, *args, **kwargs):
         ancien_statut = None
@@ -80,6 +91,13 @@ class Devis(models.Model):
                     )
                     modifie = True
 
+                # Sortie de 'annule' vers un statut non 'termine' -> décrémenter quantite_annulee
+                elif ancien_statut == 'annule' and self.statut not in ('annule', 'termine'):
+                    produit.quantite_annulee = max(
+                        (produit.quantite_annulee or 0) - quantite_demander, 0
+                    )
+                    modifie = True
+
                 # Passage vers 'annule' -> incrémenter quantite_annulee
                 if self.statut == 'annule' and ancien_statut != 'annule':
                     produit.quantite_annulee = (
@@ -88,7 +106,9 @@ class Devis(models.Model):
 
                 if modifie:
                     produit.save(update_fields=[
-                                 'quantite_vendue', 'quantite_annulee'])
+                        'quantite_vendue', 'quantite_annulee'])
+
+
 
 
 class LigneDevis(models.Model):
@@ -100,7 +120,11 @@ class LigneDevis(models.Model):
     )
     quantite = models.PositiveIntegerField(default=1, verbose_name="Quantité")
     prix_unitaire = models.DecimalField(
-        max_digits=10, decimal_places=2, null=True, blank=True, verbose_name="Prix unitaire"
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        verbose_name="Prix unitaire",
     )
 
     def __str__(self):
@@ -108,6 +132,6 @@ class LigneDevis(models.Model):
 
     def sous_total(self):
         """Calcule le sous-total pour cette ligne si le prix existe."""
-        if self.prix_unitaire:
-            return self.quantite * self.prix_unitaire
-        return 0
+        if self.prix_unitaire is not None:
+            return Decimal(str(self.prix_unitaire)) * self.quantite
+        return Decimal('0.00')

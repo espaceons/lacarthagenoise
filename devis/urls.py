@@ -19,7 +19,8 @@ urlpatterns = [
     # 3. Afficher la liste complète des articles sélectionnés
     # Exemple : /devis/
     path('', views.view_devis, name='view_devis'),
-
+    path('modifier-quantite/<int:produit_id>/',
+         views.update_devis_quantite, name='update_devis_quantite'),
     # 4. Soumettre la demande de devis (formulaire de contact)
     # Exemple : /devis/submit/
     path('submit/', views.submit_devis, name='submit_devis'),
