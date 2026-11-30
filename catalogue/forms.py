@@ -1,6 +1,33 @@
 # catalogue/forms.py
 from django import forms
-from .models import Produit, Categorie, Catalogue
+from django.forms import inlineformset_factory
+from .models import Produit, Categorie, Catalogue, ImageProduit
+
+
+class MultipleFileInput(forms.ClearableFileInput):
+    allow_multiple_selected = True
+
+
+class MultipleFileField(forms.FileField):
+    """Permet de sélectionner plusieurs fichiers images en une seule fois."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault(
+            "widget",
+            MultipleFileInput(
+                attrs={
+                    "multiple": True,
+                    "accept": "image/*",
+                }
+            ),
+        )
+        super().__init__(*args, **kwargs)
+
+    def clean(self, data, initial=None):
+        single_clean = super().clean
+        if isinstance(data, (list, tuple)):
+            return [single_clean(d, initial) for d in data]
+        return single_clean(data, initial)
 
 
 class ProduitChoiceField(forms.ModelMultipleChoiceField):
@@ -91,6 +118,12 @@ class CategorieForm(forms.ModelForm):
 
 
 class ProduitForm(forms.ModelForm):
+    nouvelles_images = MultipleFileField(
+        required=False,
+        label="Ajouter plusieurs photos",
+        help_text="Vous pouvez sélectionner une ou plusieurs images à ajouter à la collection du produit.",
+    )
+
     class Meta:
         model = Produit
         # quantite_restante est une @property calculée dynamiquement ;
@@ -108,6 +141,7 @@ class ProduitForm(forms.ModelForm):
             'quantite_vendue',
             'quantite_annulee',
             'image',
+            'nouvelles_images',
             'disponible',
         ]
         widgets = {
@@ -120,6 +154,7 @@ class ProduitForm(forms.ModelForm):
         }
         labels = {
             'catalogues': 'Catalogues associés',
+            'image': 'Photo principale (aperçu / repli)',
         }
 
     def __init__(self, *args, **kwargs):
@@ -132,8 +167,7 @@ class ProduitForm(forms.ModelForm):
                 bootstrap_class = 'form-select'
             else:
                 bootstrap_class = 'form-control'
-            field.widget.attrs['class'] = f"{existing_class} {bootstrap_class}".strip(
-            )
+            field.widget.attrs['class'] = f"{existing_class} {bootstrap_class}".strip()
 
     def clean(self):
         cleaned_data = super().clean()
@@ -156,3 +190,19 @@ class ProduitForm(forms.ModelForm):
             cleaned_data['disponible'] = False
 
         return cleaned_data
+
+
+ImageProduitFormSet = inlineformset_factory(
+    Produit,
+    ImageProduit,
+    fields=('image', 'est_principale', 'ordre'),
+    extra=1,
+    can_delete=True,
+    widgets={
+        'image': forms.ClearableFileInput(
+            attrs={'class': 'form-control form-control-sm', 'accept': 'image/*'}
+        ),
+        'est_principale': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+        'ordre': forms.NumberInput(attrs={'class': 'form-control form-control-sm', 'min': 0}),
+    },
+)

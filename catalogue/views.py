@@ -7,8 +7,48 @@ from django.contrib import messages
 from django.views.decorators.http import require_POST
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from .models import Catalogue, Produit, Categorie
-from .forms import CatalogueForm, ProduitForm, CategorieForm
+from .models import Catalogue, Produit, Categorie, ImageProduit
+from .forms import CatalogueForm, ProduitForm, CategorieForm, ImageProduitFormSet
+
+
+def _enregistrer_images_produit(request, produit, formset=None):
+    """Enregistre le formset (ajout, modification, suppression) + les nouveaux fichiers multiples."""
+    if formset is not None:
+        formset.save()
+
+    fichiers_multiples = request.FILES.getlist('nouvelles_images')
+    max_ordre = (
+        produit.images.order_by(
+            '-ordre').values_list('ordre', flat=True).first() or 0
+    )
+    a_deja_principale = produit.images.filter(est_principale=True).exists()
+
+    for idx, fichier in enumerate(fichiers_multiples):
+        est_princ = (not a_deja_principale and idx == 0)
+        ImageProduit.objects.create(
+            produit=produit,
+            image=fichier,
+            est_principale=est_princ,
+            ordre=max_ordre + idx + 1,
+        )
+
+    # Synchronise produit.image avec la photo principale actuelle ou la première photo restante
+    photo_principale = produit.images.filter(est_principale=True).first()
+    if not photo_principale:
+        photo_principale = produit.images.order_by('ordre', 'id').first()
+        if photo_principale:
+            ImageProduit.objects.filter(
+                pk=photo_principale.pk).update(est_principale=True)
+
+    if photo_principale and photo_principale.image:
+        if produit.image != photo_principale.image:
+            produit.image = photo_principale.image
+            produit.save(update_fields=['image'])
+    elif not produit.images.exists():
+        # Si toutes les images de collection ont été supprimées
+        if produit.image:
+            produit.image = None
+            produit.save(update_fields=['image'])
 
 
 class ProduitListView(ListView):
@@ -22,7 +62,7 @@ class ProduitListView(ListView):
             .get_queryset()
             .filter(disponible=True)
             .select_related('categorie')
-            .prefetch_related('catalogues')
+            .prefetch_related('catalogues', 'images')
         )
 
         catalogue_slug = self.kwargs.get('catalogue_slug')
@@ -74,7 +114,10 @@ class ProduitDetailView(DetailView):
     model = Produit
     template_name = 'catalogue/detail_produit.html'
     context_object_name = 'produit'
-    pk_url_kwarg = 'pk'  # Utiliser l'ID/clé primaire dans l'URL
+    pk_url_kwarg = 'pk'
+
+    def get_queryset(self):
+        return super().get_queryset().select_related('categorie').prefetch_related('images')
 
 
 # ==========================================
@@ -188,6 +231,7 @@ def liste_produits_admin(request):
         form = ProduitForm(request.POST, request.FILES)
         if form.is_valid():
             produit = form.save()
+            _enregistrer_images_produit(request, produit)
             messages.success(
                 request, f"Le produit '{produit.nom}' a été ajouté avec succès."
             )
@@ -197,7 +241,7 @@ def liste_produits_admin(request):
 
     produits = (
         Produit.objects.select_related('categorie')
-        .prefetch_related('catalogues')
+        .prefetch_related('catalogues', 'images')
         .annotate(
             qte_attente=Sum(
                 'lignedevis__quantite',
@@ -250,7 +294,6 @@ def toggle_disponibilite_produit(request, produit_id):
     else:
         produit.disponible = not produit.disponible
 
-    # Empêche de marquer disponible si le stock restant est épuisé
     if produit.quantite_totale > 0 and produit.quantite_restante == 0:
         produit.disponible = False
         messages.warning(
@@ -273,19 +316,24 @@ def toggle_disponibilite_produit(request, produit_id):
 
 @staff_member_required(login_url='utilisateur:login')
 def ajouter_produit(request):
-    """Permet au staff d'ajouter un nouveau produit."""
+    """Permet au staff d'ajouter un nouveau produit et ses photos."""
     if request.method == 'POST':
         form = ProduitForm(request.POST, request.FILES)
-        if form.is_valid():
+        formset = ImageProduitFormSet(request.POST, request.FILES)
+        if form.is_valid() and formset.is_valid():
             produit = form.save()
+            formset.instance = produit
+            _enregistrer_images_produit(request, produit, formset=formset)
             messages.success(
                 request, f"Le produit '{produit.nom}' a été ajouté avec succès.")
             return redirect('catalogue:admin_produits')
     else:
         form = ProduitForm()
+        formset = ImageProduitFormSet()
 
     context = {
         'form': form,
+        'formset': formset,
         'titre': 'Ajouter un produit',
         'bouton_texte': 'Enregistrer le produit',
     }
@@ -294,20 +342,25 @@ def ajouter_produit(request):
 
 @staff_member_required(login_url='utilisateur:login')
 def modifier_produit(request, produit_id):
-    """Permet au staff de modifier un produit existant."""
+    """Permet au staff de modifier un produit existant, ses photos et sa photo principale."""
     produit = get_object_or_404(Produit, id=produit_id)
     if request.method == 'POST':
         form = ProduitForm(request.POST, request.FILES, instance=produit)
-        if form.is_valid():
+        formset = ImageProduitFormSet(
+            request.POST, request.FILES, instance=produit)
+        if form.is_valid() and formset.is_valid():
             produit = form.save()
+            _enregistrer_images_produit(request, produit, formset=formset)
             messages.success(
                 request, f"Le produit '{produit.nom}' a été mis à jour.")
             return redirect('catalogue:admin_produits')
     else:
         form = ProduitForm(instance=produit)
+        formset = ImageProduitFormSet(instance=produit)
 
     context = {
         'form': form,
+        'formset': formset,
         'produit': produit,
         'titre': f'Modifier : {produit.nom}',
         'bouton_texte': 'Mettre à jour',

@@ -69,6 +69,18 @@ svg {
   --bs-btn-color: var(--poterie-blanc);
   --bs-btn-hover-color: var(--poterie-blanc);
   --bs-btn-active-color: var(--poterie-blanc);
+  background-color: var(--poterie-terracotta);
+  border-color: var(--poterie-terracotta);
+  color: var(--poterie-blanc);
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-poterie:hover,
+.btn-poterie:focus {
+  background-color: var(--poterie-terracotta-dark);
+  border-color: var(--poterie-terracotta-dark);
+  color: var(--poterie-blanc);
 }
 
 .badge-email-bleu {
@@ -164,20 +176,20 @@ svg {
 }
 
 /* Couleurs lisibles des liens staff dans le menu déroulant */
-.navbar.navbar-poterie .staff-commandes {
-  color: var(--poterie-bleu);
+.navbar.navbar-poterie .dropdown-item.staff-commandes {
+  color: var(--poterie-bleu) !important;
 }
 
-.navbar.navbar-poterie .staff-articles {
-  color: var(--poterie-olive);
+.navbar.navbar-poterie .dropdown-item.staff-articles {
+  color: var(--poterie-olive) !important;
 }
 
-.navbar.navbar-poterie .staff-utilisateurs {
-  color: var(--poterie-terracotta-dark);
+.navbar.navbar-poterie .dropdown-item.staff-utilisateurs {
+  color: var(--poterie-terracotta-dark) !important;
 }
 
-.navbar.navbar-poterie .staff-inbox {
-  color: var(--poterie-texte);
+.navbar.navbar-poterie .dropdown-item.staff-inbox {
+  color: var(--poterie-texte) !important;
 }
 
 /* Pied de page */
@@ -237,7 +249,7 @@ svg {
 /* Boutons d'action secondaires */
 .btn-outline-bleu {
   color: var(--poterie-bleu);
-  border-color: var(--poterie-bleu);
+  border: 1px solid var(--poterie-bleu);
   background-color: transparent;
 }
 
@@ -250,7 +262,7 @@ svg {
 
 .btn-olive {
   background-color: var(--poterie-olive);
-  border-color: var(--poterie-olive);
+  border: 1px solid var(--poterie-olive);
   color: var(--poterie-blanc);
 }
 
@@ -336,6 +348,81 @@ svg {
 }
 
 /* =========================================
+   GALERIE DÉTAIL PRODUIT
+   ========================================= */
+.poterie-gallery-main {
+  background-color: var(--poterie-sable);
+  border: 1px solid var(--poterie-bordure);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  min-height: 320px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.poterie-gallery-img {
+  width: 100%;
+  max-height: 460px;
+  object-fit: cover;
+  transition: opacity 0.2s ease, transform 0.25s ease;
+}
+
+.poterie-gallery-img.is-swapping {
+  opacity: 0.35;
+  transform: scale(0.985);
+}
+
+.poterie-thumbs-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.85rem;
+}
+
+.poterie-thumb-btn {
+  position: relative;
+  width: 74px;
+  height: 74px;
+  padding: 2px;
+  border-radius: 0.55rem;
+  border: 2px solid var(--poterie-bordure);
+  background-color: var(--poterie-blanc);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.poterie-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0.4rem;
+}
+
+.poterie-thumb-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--poterie-bleu);
+}
+
+.poterie-thumb-btn.active {
+  border-color: var(--poterie-terracotta);
+  box-shadow: 0 4px 12px rgba(184, 93, 59, 0.25);
+}
+
+.poterie-thumb-badge {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  font-size: 0.58rem;
+  font-weight: 700;
+  padding: 0.08rem 0.32rem;
+  border-radius: 0.25rem;
+  background-color: var(--poterie-terracotta);
+  color: var(--poterie-blanc);
+}
+
+/* =========================================
    RESPONSIVE TABLETTE & MOBILE
    ========================================= */
 @media (max-width: 991.98px) {
@@ -352,6 +439,25 @@ svg {
     width: 100%;
     justify-content: center;
     margin-left: 0 !important;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .filtre-liste-poterie {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 0.4rem;
+    padding-bottom: 0.35rem;
+  }
+
+  .filtre-liste-poterie .list-group-item {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    border-radius: 999px !important;
+    padding: 0.4rem 0.85rem;
+    margin-bottom: 0;
   }
 }
 
@@ -375,5 +481,18 @@ svg {
   .btn-lg {
     padding: 0.65rem 1rem;
     font-size: 1rem;
+  }
+
+  .poterie-gallery-main {
+    min-height: 240px;
+  }
+
+  .poterie-gallery-img {
+    max-height: 320px;
+  }
+
+  .poterie-thumb-btn {
+    width: 60px;
+    height: 60px;
   }
 }

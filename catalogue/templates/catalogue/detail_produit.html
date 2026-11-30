@@ -5,6 +5,95 @@
 {% endblock %}
 
 {% block content %}
+<style>
+  .poterie-gallery-main {
+    background-color: var(--poterie-sable);
+    border: 1px solid var(--poterie-bordure);
+    border-radius: 0.75rem;
+    overflow: hidden;
+    min-height: 320px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .poterie-gallery-img {
+    width: 100%;
+    max-height: 460px;
+    object-fit: cover;
+    transition: opacity 0.2s ease, transform 0.25s ease;
+  }
+
+  .poterie-gallery-img.is-swapping {
+    opacity: 0.35;
+    transform: scale(0.985);
+  }
+
+  .poterie-thumbs-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 0.85rem;
+  }
+
+  .poterie-thumb-btn {
+    position: relative;
+    width: 74px;
+    height: 74px;
+    padding: 2px;
+    border-radius: 0.55rem;
+    border: 2px solid var(--poterie-bordure);
+    background-color: var(--poterie-blanc);
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .poterie-thumb-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 0.4rem;
+  }
+
+  .poterie-thumb-btn:hover {
+    transform: translateY(-2px);
+    border-color: var(--poterie-bleu);
+  }
+
+  .poterie-thumb-btn.active {
+    border-color: var(--poterie-terracotta);
+    box-shadow: 0 4px 12px rgba(184, 93, 59, 0.25);
+  }
+
+  .poterie-thumb-badge {
+    position: absolute;
+    bottom: 4px;
+    left: 4px;
+    font-size: 0.58rem;
+    font-weight: 700;
+    padding: 0.08rem 0.32rem;
+    border-radius: 0.25rem;
+    background-color: var(--poterie-terracotta);
+    color: var(--poterie-blanc);
+  }
+
+  @media (max-width: 575.98px) {
+    .poterie-gallery-main {
+      min-height: 240px;
+    }
+
+    .poterie-gallery-img {
+      max-height: 320px;
+    }
+
+    .poterie-thumb-btn {
+      width: 60px;
+      height: 60px;
+    }
+  }
+</style>
+
   <div class="row">
     <div class="col-lg-12">
       <a href="{% url 'catalogue:liste_produits' %}" class="btn btn-sm btn-outline-bleu mb-4">
@@ -14,21 +103,86 @@
   </div>
 
   <div class="row g-4 align-items-start">
-    <div class="col-md-6 mb-4">
-      <div class="card shadow-sm card-poterie p-2">
-        {% if produit.image %}
-          <img src="{{ produit.image.url }}" class="img-fluid rounded w-100" style="max-height: 460px; object-fit: cover;" alt="{{ produit.nom }}" />
-        {% else %}
-          <div class="zone-visuelle p-5 text-center rounded text-poterie-muted" style="min-height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-            <i class="fas fa-image fa-2x mb-2" style="color: var(--poterie-argile);"></i>
-            <span>Image non disponible</span>
+    <!-- Colonne gauche : photo principale + collection cliquable -->
+    <div class="col-12 col-md-6 mb-4">
+      <div class="card shadow-sm card-poterie p-3">
+        {% with galerie=produit.images.all %}
+          <div class="poterie-gallery-main">
+            {% if galerie %}
+              <img
+                id="poterieMainPhoto"
+                src="{{ galerie.0.image.url }}"
+                class="poterie-gallery-img"
+                alt="{{ produit.nom }}"
+              />
+            {% elif produit.image %}
+              <img
+                id="poterieMainPhoto"
+                src="{{ produit.image.url }}"
+                class="poterie-gallery-img"
+                alt="{{ produit.nom }}"
+              />
+            {% else %}
+              <div
+                class="zone-visuelle p-5 text-center rounded text-poterie-muted w-100"
+                style="min-height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center;"
+              >
+                <i class="fas fa-image fa-2x mb-2" style="color: var(--poterie-argile);"></i>
+                <span>Image non disponible</span>
+              </div>
+            {% endif %}
           </div>
-        {% endif %}
+
+          {% if galerie %}
+            <div class="poterie-thumbs-row" id="poteriePhotoCollection">
+              {% for img_item in galerie %}
+                {% if img_item.image %}
+                  <button
+                    type="button"
+                    class="poterie-thumb-btn {% if forloop.first %}active{% endif %}"
+                    data-photo-url="{{ img_item.image.url }}"
+                    title="{% if img_item.est_principale %}Photo principale — {% endif %}Photo {{ forloop.counter }}"
+                    aria-label="Afficher la photo {{ forloop.counter }}"
+                  >
+                    <img src="{{ img_item.image.url }}" alt="{{ produit.nom }} - aperçu {{ forloop.counter }}" />
+                    {% if img_item.est_principale or forloop.first %}
+                      <span class="poterie-thumb-badge">Principale</span>
+                    {% endif %}
+                  </button>
+                {% endif %}
+              {% endfor %}
+
+              {% if produit.image %}
+                {% with main_url=produit.image.url %}
+                  {% with already_in_gallery=False %}
+                    {% for img_item in galerie %}
+                      {% if img_item.image.url == main_url %}
+                        {% with already_in_gallery=True %}{% endwith %}
+                      {% endif %}
+                    {% endfor %}
+                    {% if galerie.0.image.url != main_url %}
+                      <button
+                        type="button"
+                        class="poterie-thumb-btn"
+                        data-photo-url="{{ main_url }}"
+                        title="Photo du produit"
+                        aria-label="Afficher la photo du produit"
+                      >
+                        <img src="{{ main_url }}" alt="{{ produit.nom }} - photo" />
+                      </button>
+                    {% endif %}
+                  {% endwith %}
+                {% endwith %}
+              {% endif %}
+            </div>
+          {% endif %}
+        {% endwith %}
       </div>
     </div>
 
-    <div class="col-md-6 mb-4">
-      <div class="card shadow-sm card-poterie p-4">
+    <!-- Colonne droite : informations produit + quantite_demander -->
+    <div class="col-12 col-md-6 mb-4">
+      <div class="card shadow-sm card-poterie p-3 p-md-4">
         <h1 class="mb-3 fw-bold titre-poterie">{{ produit.nom }}</h1>
 
         <p class="lead text-poterie-muted mb-2">
@@ -64,14 +218,61 @@
         </div>
 
         {% if produit.disponible %}
-          <a href="{% url 'devis:add_to_devis' produit_id=produit.pk %}" class="btn btn-poterie btn-lg w-100 shadow-sm fw-semibold">
-            <i class="fas fa-cart-plus me-2"></i> Ajouter à la Liste de Devis
-          </a>
+          <form method="post" action="{% url 'devis:add_to_devis' produit_id=produit.pk %}">
+            {% csrf_token %}
+
+            <div class="mb-3">
+              <label for="quantite_demander_{{ produit.pk }}" class="form-label fw-semibold titre-poterie">
+                Quantité demandée
+              </label>
+              <div class="input-group" style="max-width: 210px;">
+                <button
+                  type="button"
+                  class="btn btn-outline-bleu fw-bold"
+                  onclick="const inp = document.getElementById('quantite_demander_{{ produit.pk }}'); if (parseInt(inp.value, 10) > 1) inp.value = parseInt(inp.value, 10) - 1;"
+                  aria-label="Diminuer la quantité"
+                >
+                  −
+                </button>
+                <input
+                  type="number"
+                  id="quantite_demander_{{ produit.pk }}"
+                  name="quantite_demander"
+                  value="1"
+                  min="1"
+                  {% if produit.quantite_totale > 0 and produit.quantite_restante > 0 %}max="{{ produit.quantite_restante }}"{% endif %}
+                  class="form-control text-center fw-bold"
+                  required
+                />
+                <button
+                  type="button"
+                  class="btn btn-outline-bleu fw-bold"
+                  onclick="const inp = document.getElementById('quantite_demander_{{ produit.pk }}'); const max = inp.max ? parseInt(inp.max, 10) : Infinity; if (parseInt(inp.value, 10) < max) inp.value = parseInt(inp.value, 10) + 1;"
+                  aria-label="Augmenter la quantité"
+                >
+                  +
+                </button>
+              </div>
+              {% if produit.quantite_totale > 0 %}
+                <small class="text-poterie-muted d-block mt-1">
+                  Quantité disponible : {{ produit.quantite_restante }}
+                </small>
+              {% endif %}
+            </div>
+
+            <button type="submit" class="btn btn-poterie btn-lg w-100 shadow-sm fw-semibold">
+              <i class="fas fa-cart-plus me-2"></i> Ajouter à la Liste de Devis
+            </button>
+          </form>
+
           <small class="form-text text-poterie-muted d-block text-center mt-2">
             Ceci est une demande de devis, non une commande ferme.
           </small>
         {% else %}
-          <div class="alert text-center mb-0" style="background-color: rgba(201, 138, 99, 0.22); color: var(--poterie-texte); border: 1px solid var(--poterie-argile);">
+          <div
+            class="alert text-center mb-0"
+            style="background-color: rgba(201, 138, 99, 0.22); color: var(--poterie-texte); border: 1px solid var(--poterie-argile);"
+          >
             <i class="fas fa-info-circle me-1" style="color: var(--poterie-terracotta);"></i>
             Ce produit est temporairement indisponible.
           </div>
@@ -85,4 +286,31 @@
       <h3 class="mb-3 fw-bold titre-poterie">Produits Similaires</h3>
     </div>
   </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const thumbs = document.querySelectorAll('#poteriePhotoCollection .poterie-thumb-btn');
+      const mainImg = document.getElementById('poterieMainPhoto');
+
+      if (!thumbs.length || !mainImg) return;
+
+      thumbs.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const newUrl = btn.getAttribute('data-photo-url');
+          if (!newUrl) return;
+
+          thumbs.forEach(function (item) {
+            item.classList.remove('active');
+          });
+          btn.classList.add('active');
+
+          mainImg.classList.add('is-swapping');
+          setTimeout(function () {
+            mainImg.src = newUrl;
+            mainImg.classList.remove('is-swapping');
+          }, 120);
+        });
+      });
+    });
+  </script>
 {% endblock %}

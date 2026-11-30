@@ -3,6 +3,7 @@ from django.db import models
 from django.db.models.aggregates import Sum
 from django.utils.text import slugify
 
+
 class Catalogue(models.Model):
     nom = models.CharField(max_length=150, verbose_name="Nom du catalogue")
     slug = models.SlugField(unique=True, max_length=150, blank=True)
@@ -22,7 +23,8 @@ class Catalogue(models.Model):
 
     def __str__(self):
         return self.nom
-    
+
+
 class Categorie(models.Model):
     nom = models.CharField(max_length=100)
     slug = models.SlugField(unique=True, max_length=100, blank=True)
@@ -63,7 +65,7 @@ class Produit(models.Model):
         upload_to='produits/',
         null=True,
         blank=True,
-        verbose_name="Image",
+        verbose_name="Image principale",
     )
 
     # --- Gestion des quantités / stock ---
@@ -136,6 +138,11 @@ class Produit(models.Model):
         vendue = self.quantite_vendue or 0
         return max(totale - vendue, 0)
 
+    @property
+    def images_ordonnees(self):
+        """Retourne la collection d'images avec la photo principale en premier."""
+        return self.images.order_by('-est_principale', 'ordre', 'id')
+
     def save(self, *args, **kwargs):
         totale = self.quantite_totale or 0
         vendue = self.quantite_vendue or 0
@@ -148,3 +155,53 @@ class Produit(models.Model):
 
     def __str__(self):
         return self.nom
+
+
+class ImageProduit(models.Model):
+    produit = models.ForeignKey(
+        Produit,
+        on_delete=models.CASCADE,
+        related_name='images',
+        verbose_name="Produit",
+    )
+    image = models.ImageField(
+        upload_to='produits/collection/',
+        verbose_name="Photo",
+    )
+    est_principale = models.BooleanField(
+        default=False,
+        verbose_name="Photo principale",
+    )
+    ordre = models.PositiveIntegerField(
+        default=0,
+        verbose_name="Ordre d'affichage",
+    )
+    date_ajout = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Photo de collection"
+        verbose_name_plural = "Collection de photos"
+        ordering = ['-est_principale', 'ordre', 'id']
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+
+        if self.est_principale:
+            # Une seule photo principale par produit
+            ImageProduit.objects.filter(produit=self.produit).exclude(
+                pk=self.pk).update(est_principale=False)
+            if self.image and self.produit.image != self.image:
+                self.produit.image = self.image
+                self.produit.save(update_fields=['image'])
+        elif not self.produit.images.filter(est_principale=True).exists():
+            # Si aucune photo n'est marquée principale, la première devient principale
+            premiere = self.produit.images.order_by('ordre', 'id').first()
+            if premiere:
+                ImageProduit.objects.filter(
+                    pk=premiere.pk).update(est_principale=True)
+                if premiere.image and self.produit.image != premiere.image:
+                    self.produit.image = premiere.image
+                    self.produit.save(update_fields=['image'])
+
+    def __str__(self):
+        return f"{self.produit.nom} — Photo #{self.pk}"
